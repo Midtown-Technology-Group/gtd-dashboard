@@ -120,5 +120,6 @@ def test_m365_export_is_stable_across_processes(tmp_path: Path) -> None:
     for task, prefix in zip(first, prefixes, strict=True):
         label, suffix = task["id"].rsplit("-", 1)
         assert label == prefix
-        assert len(suffix) == 5 and suffix.isdigit()
+        assert len(suffix) == 5
+        assert suffix.isdigit()
     assert first == second

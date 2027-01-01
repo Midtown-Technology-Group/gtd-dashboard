@@ -1,0 +1,11 @@
+[run]
+branch = True
+parallel = True
+relative_files = True
+source = src, tests
+patch = subprocess
+concurrency = multiprocessing, thread
+data_file = build/dashboard-coverage/.coverage
+
+[xml]
+output = build/dashboard-coverage/coverage.xml

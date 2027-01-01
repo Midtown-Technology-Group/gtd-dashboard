@@ -9,11 +9,17 @@ import pytest
 from gtd_dashboard.aggregator import TaskAggregator
 from gtd_dashboard.models import TaskStatus
 from gtd_dashboard.parser import TaskParser
-from gtd_dashboard.work_context import WorkContextMerger
+from gtd_dashboard.work_context import WorkContextMerger, WorkContextParser
 
 OPEN = "### To Do - Open / In Focus\n- [ ] "
 CHECKED = "### To Do - Open / In Focus\n- [x] "
 COMPLETED = "### Completed Today\n- [x] "
+
+
+def test_both_parsers_skip_a_missing_note(tmp_path: Path) -> None:
+    missing = tmp_path / "2026-01-01.md"
+    assert TaskParser(tmp_path).parse_single(missing) == []
+    assert WorkContextParser(tmp_path).parse_file(missing) == []
 
 
 @pytest.mark.parametrize(

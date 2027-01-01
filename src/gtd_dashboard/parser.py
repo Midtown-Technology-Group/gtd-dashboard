@@ -76,7 +76,7 @@ class TaskParser:
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                 content = f.read()
-        except (IOError, OSError) as e:
+        except OSError:
             return tasks
         
         lines = content.split('\n')

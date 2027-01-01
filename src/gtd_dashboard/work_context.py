@@ -180,7 +180,7 @@ class WorkContextParser:
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                 content = f.read()
-        except (IOError, OSError):
+        except OSError:
             return tasks
         
         # Collect all M365 tasks
