@@ -16,7 +16,7 @@
     Show WAITING-FOR tasks with M365 context
 
 .EXAMPLE
-    .\invoke.ps1 all --format json
+    .\invoke.ps1 export --format json
     Export all tasks to JSON
 #>
 

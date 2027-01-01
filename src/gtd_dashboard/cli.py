@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 import json
-import sys
 from pathlib import Path
 from typing import Optional
 
@@ -14,7 +13,7 @@ from rich.console import Console
 from rich.panel import Panel
 
 from gtd_dashboard.aggregator import TaskAggregator
-from gtd_dashboard.config import DashboardConfig, create_default_config
+from gtd_dashboard.config import DashboardConfig
 from gtd_dashboard.models import TaskStatus
 from gtd_dashboard.parser import TaskParser
 from gtd_dashboard.reports import ReportRenderer
@@ -311,13 +310,13 @@ def export(
         console.print(f"[red]Unsupported format: {format}[/]")
         raise typer.Exit(1)
     
-    # Output
+    # Keep serialized bytes independent of Rich markup, terminal width and locale.
+    payload = output_text.encode("utf-8")
     if output:
-        with open(output, 'w', encoding='utf-8') as f:
-            f.write(output_text)
-        console.print(f"[green]Exported {len(tasks)} tasks to {output}[/]")
+        output.write_bytes(payload)
+        console.print(f"Exported {len(tasks)} tasks to {output}", style="green", markup=False)
     else:
-        console.print(output_text)
+        typer.echo(payload, nl=format == "json")
 
 
 @app.command()
@@ -329,19 +328,19 @@ def init(
     config_file = Path.cwd() / '.gtd-dashboard.yaml'
     
     if config_file.exists() and not force:
-        console.print(f"[yellow]Config file already exists: {config_file}[/]")
+        console.print(f"Config file already exists: {config_file}", style="yellow", markup=False)
         console.print("Use --force to overwrite")
         return
     
-    # Create config with provided or default path
+    # Discovery can load this file from a different working directory.
     if path:
-        config = DashboardConfig(knowledge_graph_path=Path(path))
+        config = DashboardConfig(knowledge_graph_path=path.expanduser().absolute())
     else:
         config = DashboardConfig()
-    
-    create_default_config(config_file)
-    console.print(f"[green]Created config file: {config_file}[/]")
-    console.print(f"[dim]Knowledge graph path: {config.knowledge_graph_path}[/]")
+
+    config.to_file(config_file)
+    console.print(f"Created config file: {config_file}", style="green", markup=False)
+    console.print(f"Knowledge graph path: {config.knowledge_graph_path}", style="dim", markup=False)
 
 
 @app.command()

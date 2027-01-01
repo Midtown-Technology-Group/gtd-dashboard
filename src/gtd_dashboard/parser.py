@@ -159,7 +159,8 @@ class TaskParser:
         Yields:
             Task objects
         """
-        files = list(self.daily_notes_path.glob('*.md'))
+        # YYYY-MM-DD filenames sort by date. Both executors preserve input order.
+        files = sorted(self.daily_notes_path.glob("*.md"), reverse=True)
         
         if not files:
             return
