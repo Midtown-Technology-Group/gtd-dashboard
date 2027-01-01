@@ -47,7 +47,10 @@ pip install -e ".[dev]"
 gtd-dashboard init --path "C:\Users\ThomasBray\OneDrive - Midtown Technology Group LLC\Knowledge"
 ```
 
-This creates `.gtd-dashboard.yaml` in the current directory.
+This creates `.gtd-dashboard.yaml` in the current directory. Pass your graph root
+(the directory containing `daily/`). Relative paths are saved as absolute paths
+so commands run from a subdirectory use the same graph. An existing configuration
+is left untouched unless you pass `--force`.
 
 ### 2. View Your Tasks
 
@@ -71,12 +74,20 @@ gtd-dashboard stale
 gtd-dashboard all
 ```
 
+Daily notes are read newest first. Tasks within each note keep their line order,
+including separate occurrences with identical text.
+
 ### 3. Merge with Microsoft 365
 
 ```bash
 gtd-dashboard now --with-m365
 gtd-dashboard all --with-m365
 ```
+
+Local tasks take precedence over matching work-context entries. For repeated
+matches in `work-context/daily/`, the newest dated snapshot in the seven-day
+window supplies the status, including when a task reopens. Within one snapshot
+the first entry parsed wins.
 
 ## Commands
 
@@ -114,8 +125,11 @@ gtd-dashboard now --project "bifrost" --person "Thomas"
 ## Exporting
 
 ```bash
-# Export all to JSON
-gtd-dashboard all --format json --output tasks.json
+# Export all tasks, including completed tasks, to JSON
+gtd-dashboard export --format json --output tasks.json
+
+# Write JSON to stdout for a pipeline
+gtd-dashboard export --format json
 
 # Export to CSV
 gtd-dashboard export --format csv --output tasks.csv

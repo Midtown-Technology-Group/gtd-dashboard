@@ -38,8 +38,40 @@ jobs:
           path: build/secret-gate-coverage/coverage.xml
           if-no-files-found: error
 
+  dashboard_coverage:
+    name: Dashboard coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout dashboard source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - name: Set up dashboard Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v6
+        with:
+          python-version: '3.12'
+      - name: Install dashboard and test dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -e ".[dev]" coverage==7.10.7
+      - name: Measure dashboard and CLI subprocess coverage
+        run: |
+          mkdir -p build/dashboard-coverage
+          .venv/bin/python -m coverage run --rcfile=.coveragerc.dashboard -m pytest
+          .venv/bin/python -m coverage combine --rcfile=.coveragerc.dashboard
+          .venv/bin/python -m coverage xml --rcfile=.coveragerc.dashboard
+      - name: Upload dashboard coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dashboard-coverage-${{ github.sha }}
+          path: build/dashboard-coverage/coverage.xml
+          if-no-files-found: error
+
   sonar:
-    needs: secret_gate_coverage
+    needs: [secret_gate_coverage, dashboard_coverage]
     if: ${{ always() }}
     name: SonarQube Scan
     runs-on: ubuntu-latest
@@ -55,9 +87,10 @@ jobs:
     steps:
       - name: Require successful coverage production
         env:
-          COVERAGE_RESULT: ${{ needs.secret_gate_coverage.result }}
+          SECRET_GATE_RESULT: ${{ needs.secret_gate_coverage.result }}
+          DASHBOARD_RESULT: ${{ needs.dashboard_coverage.result }}
         run: |
-          if [ "$COVERAGE_RESULT" != success ]; then
+          if [ "$SECRET_GATE_RESULT" != success ] || [ "$DASHBOARD_RESULT" != success ]; then
             echo "Coverage producer did not succeed; Sonar analysis blocked." >&2
             exit 1
           fi
@@ -72,11 +105,17 @@ jobs:
         run: |
           echo "SONAR_TOKEN is not configured; skipping SonarQube scan."
 
-      - name: Download exact-run coverage
+      - name: Download secret gate coverage
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: secret-gate-coverage-${{ github.sha }}
           path: build/secret-gate-coverage
+
+      - name: Download dashboard coverage
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dashboard-coverage-${{ github.sha }}
+          path: build/dashboard-coverage
 
       - name: Run SonarQube scan
         if: env.SONAR_TOKEN != ''

@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Iterator, Optional
 
 from gtd_dashboard.models import Task, TaskStatus
+
+
+def _snapshot_id(prefix: str, text: str) -> str:
+    """Keep the five-digit export suffix stable across Python processes."""
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
+    return f"{prefix}-{int.from_bytes(digest, 'big') % 100_000:05d}"
 
 
 @dataclass
@@ -85,7 +92,7 @@ class WorkContextParser:
                 continue
             
             yield M365Task(
-                id=f"todo-{hash(title) % 100000:05d}",
+                id=_snapshot_id("todo", title),
                 title=title,
                 source="todo",
                 created_date=file_date,
@@ -121,7 +128,7 @@ class WorkContextParser:
                     sender = match.group(2)
                     
                     yield M365Task(
-                        id=f"email-{hash(subject) % 100000:05d}",
+                        id=_snapshot_id("email", subject),
                         title=f"Email: {subject} (from {sender})",
                         source="email",
                         created_date=file_date,
@@ -154,7 +161,7 @@ class WorkContextParser:
                 continue
             
             yield M365Task(
-                id=f"done-{hash(title) % 100000:05d}",
+                id=_snapshot_id("done", title),
                 title=title,
                 source="todo",
                 created_date=file_date,
@@ -173,7 +180,7 @@ class WorkContextParser:
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                 content = f.read()
-        except (IOError, OSError):
+        except OSError:
             return tasks
         
         # Collect all M365 tasks
@@ -236,9 +243,10 @@ class WorkContextMerger:
     
     def merge(self) -> list[Task]:
         """Merge GTD tasks with M365 tasks, avoiding duplicates."""
-        # Get M365 tasks
+        # First match wins. Consider the latest snapshot first, keeping the parser's
+        # order within each day so a later day can complete or reopen a task.
         parser = WorkContextParser(self.work_context_path)
-        m365_tasks = list(parser.get_tasks_as_gtd(self.days))
+        m365_tasks = sorted(parser.get_tasks_as_gtd(self.days), key=lambda t: t.date, reverse=True)
         
         # Create set of existing content hashes for deduplication
         existing_content = {self._normalize_content(t.content) for t in self.gtd_tasks}

@@ -76,7 +76,7 @@ class TaskParser:
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                 content = f.read()
-        except (IOError, OSError) as e:
+        except OSError:
             return tasks
         
         lines = content.split('\n')
@@ -159,7 +159,8 @@ class TaskParser:
         Yields:
             Task objects
         """
-        files = list(self.daily_notes_path.glob('*.md'))
+        # YYYY-MM-DD filenames sort by date. Both executors preserve input order.
+        files = sorted(self.daily_notes_path.glob("*.md"), reverse=True)
         
         if not files:
             return
